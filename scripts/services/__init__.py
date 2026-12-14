@@ -89,6 +89,10 @@ class Service:
         self._next_restart_at: float = 0.0
         self._last_error: Optional[str] = None
         self._state: ServiceState = ServiceState.STOPPED
+        # Serializes start/stop: the API fires them as background tasks, and a
+        # start that ran while a stop was pending saw the live pid, returned
+        # "already running", then the stop killed the process.
+        self._lock = asyncio.Lock()
 
         if not svc_config.get("enabled", False):
             self._state = ServiceState.DISABLED
@@ -141,6 +145,14 @@ class Service:
     # ── Lifecycle ─────────────────────────────────────────────────────────────
 
     async def start(self) -> bool:
+        async with self._lock:
+            return await self._start()
+
+    async def stop(self) -> bool:
+        async with self._lock:
+            return await self._stop()
+
+    async def _start(self) -> bool:
         """
         Start the service process. Returns True if started successfully.
         Idempotent: returns True immediately if already running.
@@ -208,7 +220,7 @@ class Service:
             log.error(f"  [{self.name}] Failed to start: {e}")
             return False
 
-    async def stop(self) -> bool:
+    async def _stop(self) -> bool:
         """Stop the service process gracefully. Returns True if stopped."""
         if self._state in (ServiceState.STOPPED, ServiceState.DISABLED):
             return True
