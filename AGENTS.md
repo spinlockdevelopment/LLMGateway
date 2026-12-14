@@ -132,4 +132,3 @@ which still holds the screenshot. Then delete the session's `pre-purge.bundle`.
 - Tailnet HTTPS: :443 LiteLLM, :8443 Open WebUI (mic needs HTTPS), :8444 dashboard, :9443 Hermes.
 - OrbStack was A/B tested 2026-06-23: ~1 GB lighter, drop-in compatible, not adopted.
 - tinylang coding benchmark: branch `test/benchmark-tinylang`; read `benchmark/SESSION_STATE.md` first.
-<!-- lean-and-mean: review -->
