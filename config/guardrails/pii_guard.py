@@ -175,7 +175,8 @@ class LocalAwarePresidio(_OPTIONAL_PresidioPIIMasking):
         async for c in super().async_post_call_streaming_iterator_hook(user_api_key_dict, rest(), request_data):
             yield c
 
-    def uses_apply_guardrail_interface(self) -> bool:
+    @classmethod  # LiteLLM >=1.113 calls it on the class at init
+    def uses_apply_guardrail_interface(cls) -> bool:
         # Otherwise /v1/messages streams skip the unmask hook above and get
         # the generic apply_guardrail pass, which masks instead of unmasking.
         return False
