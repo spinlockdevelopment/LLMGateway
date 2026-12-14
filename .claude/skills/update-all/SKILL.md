@@ -66,7 +66,9 @@ Missing `LiteLLM_SpendLogs` indexes alone are harmless. Run
 `prisma db push --schema /app/schema.prisma --skip-generate` only if columns
 are missing or login 500s (`column ... does not exist`). That's a prod DB
 write and needs explicit user OK. Never use a moving tag (`main-latest`).
-After the bump, test a **streamed** remote request with a name/email (PII
+After the bump, `./gw health` must show `litellm:guardrails ok`: LiteLLM
+skips an invalid custom guardrail and starts anyway (1.113 dropped `pii-mask`).
+Then test a **streamed** remote request with a name/email (PII
 unmask on streams) and a health prompt (`pii-laya` should 400). Give remote
 reasoning models `max_tokens` ≥ 300, or the stream looks empty.
 
@@ -79,10 +81,12 @@ Verify with `curl -u admin:<pw> localhost:9119` plus `docker logs`. "Up" alone
 proves nothing because it silently exits or crash-loops.
 
 ### Hermes merge
-`git -C ~/src/hermes-agent fetch upstream main` (remote `upstream` =
-NousResearch). The fork's one patch makes `tts.openai.timeout` configurable;
-it lives in `tools/tts_tool_openai.py`. On conflict, take upstream and re-apply
-it. Tag `pre-update-<date>` before merging. Don't push without asking.
+`git -C ~/src/hermes-agent fetch upstream main --tags` (remote `upstream` =
+NousResearch), then merge the latest stable tag (`vX.Y.Z`), not `main`'s tip.
+The fork carries no patch since v1.0.3: upstream absorbed `tts.openai.timeout`
+(`speech/synthesis/openai_compatible.py`). Tag `pre-update-<date>` and
+`docker tag hermes-agent hermes-agent:pre-update-<date>` before merging.
+Don't push without asking.
 
 ## Rules that bite
 - LiteLLM config / `.env` changes: POST YAML to `/ui/litellm-config/save`.
