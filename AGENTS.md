@@ -66,6 +66,8 @@ python3 -c 'import json;print(json.dumps({"yaml":open("config/litellm-config.yam
 ```
 Updates: the `/update-all` skill (`.claude/skills/update-all/SKILL.md`).
 No test suite; verify with `./gw health` plus one request per touched route.
+`.venv/bin/python scripts/services/check_lifecycle.py` checks start/stop ordering.
+`python3 -I scripts/eval_local_model.py <base_url> <label> <out.json>` scores a local model (~40 min).
 
 ## Architecture & Layout
 Client → LiteLLM (:4000, PII guards on remote routes) → local servers via
@@ -111,23 +113,18 @@ or remote providers. The management service (launchd) starts host servers from
 - Checkpoint each phase of a long multi-step run as its own commit on a test branch. One slow phase blocked the rest and a crash lost work. 2026-05-19
 
 ## Next
-Rotate the OpenRouter key (a screenshot leaked it; history purged 2026-10-09)
-and save it on the Secrets page; ask GitHub Support to purge `refs/pull/1`,
-which still holds the screenshot. Then delete the session's `pre-purge.bundle`.
-- P1 — Decide: swap `local` to Qwen4-35B-A3B UD-IQ3_XXS? 2026-12-14 eval: Qwen4 8/8 vs Gemma 6/8, ~20% faster gen, 2× long-prompt speed, peak RSS 18.8 vs 18.4 GB (min 2.1 GB free). GGUF in `/opt/storage/gguf/Qwen4-*` (28.7 GB); swap = user override `--model` + sampling (temp 1.0, top-k 20) + `./gw restart management`.
-- P1 — Update Docker Desktop 4.90 → 4.99 from its menu (restarts all containers), then `./gw health`.
-- P1 — Add `ANTHROPIC_API_KEY` and `XAI_API_KEY` on the Secrets page to activate `deep-reasoning` and `deep-research`.
-- P1 — Log in to Hermes (v1.0.3) at :9443; if fine, `docker rm hermes-dashboard-old hermes-dashboard-pre-update`, push `~/src/hermes-agent` branch `test-setup`, then `docker image prune -a && docker builder prune` (~60 GB).
-- P1 — LAN exposure: LiteLLM :4000 uses the default master key `sk-gateway-master-change-me`, and Open WebUI :3001 runs `WEBUI_AUTH=false`, both on 0.0.0.0. Rotate the key (update Open WebUI, Hermes, clients) or publish both on 127.0.0.1 (tailnet `serve` still works).
-- P2 — Point Open WebUI STT/TTS at LiteLLM `transcribe` / `speech` (compose `AUDIO_*`: base `http://litellm:4000/v1`, a virtual key); also set it in Admin → Audio, which overrides env.
-- P2 — More Laya guard questions: prompt-injection, secrets. Street addresses are an open PII gap.
-- P3 — Dead features (declined 2026-10-09; ask first): observability profile, DMR/llmfit Models tabs, `whisper-fast`, mutex groups, `benchmark/` on main, one-off setup scripts.
-- P3 — Setup doesn't install venv-mlx, Laya, the GGUF, `tailscale serve` or Hermes (see README).
+Not done: merge `update/2026-12-13` to `main` — waits for the user's word and the Qwen4 swap decision.
+All components updated 2026-12-14 except Docker Desktop (GUI only). Next action:
+the user decides whether `local` moves to Qwen4-35B-A3B UD-IQ3_XXS (eval: 8/8 vs
+Gemma 6/8, faster, same memory; GGUF in `/opt/storage/gguf/Qwen4-*`). Swap =
+override `--model` + sampling temp 1.0/top-k 20 + `./gw restart management`, then
+re-run `scripts/eval_local_model.py` against :8082. Backlog: `AGENTS-BACKLOG.md`;
+human checks: `AGENTS-VERIFY.md`.
 
 ## Notes & Pointers
 - History: `git log`, not this file.
 - Data dir `/opt/storage/llmgateway` (symlink to `/Volumes/External2T`): `.env`, docker volumes, service logs in `logs/<service>.log`, user config override. Survives an OS wipe. Interactive shells can't write it (TCC); the launchd job can.
-- The local GGUF path lives in the user override `/opt/storage/llmgateway/config/llmgateway.yaml`; changing it needs `./gw restart management`. Unused `Qwen3.6-35B-A3B-UD-Q4_K_M.gguf` (22 GB) is on disk; delete only if asked.
+- The local GGUF path lives in the user override `/opt/storage/llmgateway/config/llmgateway.yaml`; changing it needs `./gw restart management`. Qwen4 GGUF (2 shards, 28.7 GB) is on disk there too.
 - Memory: with every service up, ~2 GB is available of 32 GB (2026-10-09); Gemma-4-26B-A4B at 128K q8_0 KV is ~18 GB. Measure before adding a model.
 - Hermes is built from `~/src/hermes-agent` (fork, branch `test-setup`), not this repo; recreate steps are in the update-all skill.
 - Tailnet HTTPS: :443 LiteLLM, :8443 Open WebUI (mic needs HTTPS), :8444 dashboard, :9443 Hermes.
