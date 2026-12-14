@@ -51,7 +51,7 @@ Routing policy:
 - Local routes may carry PII; never give one a remote fallback (the PII guard
   is skipped for local routes).
 - No aliases. Local routes: `local`, `transcribe`, `speech`, `/local-decision`
-  (Laya pass-through). The local model stays Gemma-4.
+  (Laya pass-through). The local model is Gemma-4 unless the user swaps it.
 
 ## Commands
 ```bash
@@ -66,6 +66,8 @@ python3 -c 'import json;print(json.dumps({"yaml":open("config/litellm-config.yam
 ```
 Updates: the `/update-all` skill (`.claude/skills/update-all/SKILL.md`).
 No test suite; verify with `./gw health` plus one request per touched route.
+`.venv/bin/python scripts/services/check_lifecycle.py` checks start/stop ordering.
+`python3 -I scripts/eval_local_model.py <base_url> <label> <out.json>` scores a local model (~40 min).
 
 ## Architecture & Layout
 Client → LiteLLM (:4000, PII guards on remote routes) → local servers via
@@ -105,31 +107,26 @@ or remote providers. The management service (launchd) starts host servers from
 - Keep Open WebUI tag/follow-up generation off and `local` at `timeout: 600` with no timeout retries. With `--parallel 1`, background tasks queued ahead of the reply; 120 s timeouts + retries returned 408 and chats showed nothing. 2026-10-07
 - Re-declare every hook a LiteLLM guardrail subclass needs in its own class body. LiteLLM dispatches from the leaf class `__dict__`; inherited Presidio hooks were silently skipped (streams stayed masked). 2026-09-26
 - Don't ask Laya "is there PII?" on masked text. It flags `<PERSON_1>` placeholders at 0.97; targeted health/finance questions separate cleanly. 2026-09-26
-- Don't propose swapping the local model off Gemma or re-running the Gemma vs Qwen A/B. User closed it. 2026-09-26
+- Don't propose swapping the local model or re-running a local-model A/B unprompted; the user decides. Closed 2026-09-26, reopened by the user for Qwen4 2026-12-14. 2026-12-14
 - Keep dashboard rows minimal: no explanatory subtitle lines beyond "↳ fallback:". User removed them as noise. 2026-09-26
 - Push to the default branch only after the user says so in their own words. The auto-mode classifier blocks pushes authorized only by agent-written task text. 2026-06-23
 - Checkpoint each phase of a long multi-step run as its own commit on a test branch. One slow phase blocked the rest and a crash lost work. 2026-05-19
 
 ## Next
-Rotate the OpenRouter key (a screenshot leaked it; history purged 2026-10-09)
-and save it on the Secrets page; ask GitHub Support to purge `refs/pull/1`,
-which still holds the screenshot. Then delete the session's `pre-purge.bundle`.
-- P1 — Add `ANTHROPIC_API_KEY` and `XAI_API_KEY` on the Secrets page to activate `deep-reasoning` and `deep-research`.
-- P1 — Update Docker Desktop 4.90 → 4.94 from its menu (restarts all containers), then `./gw health`.
-- P1 — Log in to Hermes at :9443; if fine, `docker rm hermes-dashboard-old`, push `~/src/hermes-agent` branch `test-setup`, then `docker image prune -a && docker builder prune` (~60 GB).
-- P1 — LAN exposure: LiteLLM :4000 uses the default master key `sk-gateway-master-change-me`, and Open WebUI :3001 runs `WEBUI_AUTH=false`, both on 0.0.0.0. Rotate the key (update Open WebUI, Hermes, clients) or publish both on 127.0.0.1 (tailnet `serve` still works).
-- P2 — Point Open WebUI STT/TTS at LiteLLM `transcribe` / `speech` (compose `AUDIO_*`: base `http://litellm:4000/v1`, a virtual key); also set it in Admin → Audio, which overrides env.
-- P2 — More Laya guard questions: prompt-injection, secrets. Street addresses are an open PII gap.
-- P3 — Dead features (declined 2026-10-09; ask first): observability profile, DMR/llmfit Models tabs, `whisper-fast`, mutex groups, `benchmark/` on main, one-off setup scripts.
-- P3 — Setup doesn't install venv-mlx, Laya, the GGUF, `tailscale serve` or Hermes (see README).
+Not done: merge `update/2026-12-13` to `main` — waits for the user's word and the Qwen4 swap decision.
+All components updated 2026-12-14 except Docker Desktop (GUI only). Next action:
+the user decides whether `local` moves to Qwen4-35B-A3B UD-IQ3_XXS (eval: 8/8 vs
+Gemma 6/8, faster, same memory; GGUF in `/opt/storage/gguf/Qwen4-*`). Swap =
+override `--model` + sampling temp 1.0/top-k 20 + `./gw restart management`, then
+re-run `scripts/eval_local_model.py` against :8082. Backlog: `AGENTS-BACKLOG.md`;
+human checks: `AGENTS-VERIFY.md`.
 
 ## Notes & Pointers
 - History: `git log`, not this file.
 - Data dir `/opt/storage/llmgateway` (symlink to `/Volumes/External2T`): `.env`, docker volumes, service logs in `logs/<service>.log`, user config override. Survives an OS wipe. Interactive shells can't write it (TCC); the launchd job can.
-- The local GGUF path lives in the user override `/opt/storage/llmgateway/config/llmgateway.yaml`; changing it needs `./gw restart management`. Unused `Qwen3.6-35B-A3B-UD-Q4_K_M.gguf` (22 GB) is on disk; delete only if asked.
+- The local GGUF path lives in the user override `/opt/storage/llmgateway/config/llmgateway.yaml`; changing it needs `./gw restart management`. Qwen4 GGUF (2 shards, 28.7 GB) is on disk there too.
 - Memory: with every service up, ~2 GB is available of 32 GB (2026-10-09); Gemma-4-26B-A4B at 128K q8_0 KV is ~18 GB. Measure before adding a model.
 - Hermes is built from `~/src/hermes-agent` (fork, branch `test-setup`), not this repo; recreate steps are in the update-all skill.
 - Tailnet HTTPS: :443 LiteLLM, :8443 Open WebUI (mic needs HTTPS), :8444 dashboard, :9443 Hermes.
 - OrbStack was A/B tested 2026-06-23: ~1 GB lighter, drop-in compatible, not adopted.
 - tinylang coding benchmark: branch `test/benchmark-tinylang`; read `benchmark/SESSION_STATE.md` first.
-<!-- lean-and-mean: review -->

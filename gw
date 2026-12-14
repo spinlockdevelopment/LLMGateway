@@ -36,6 +36,7 @@ import datetime
 import json
 import logging
 import os
+import re
 import shutil
 import socket
 import subprocess
@@ -728,6 +729,22 @@ def _exec_check(name: str, container: str, argv: list[str], expect: str) -> dict
             "code": "", "ms": (time.monotonic() - start) * 1000, "detail": out.splitlines()[-1][:60] if out else ""}
 
 
+def _guardrails_check() -> dict:
+    """LiteLLM skips an invalid guardrail and starts anyway, so PII goes out
+    unmasked with every probe green (1.113 dropped pii-mask). Its log is per
+    container, so this covers the current run."""
+    start = time.monotonic()
+    try:
+        out = subprocess.run(["docker", "logs", "llm-gateway"], capture_output=True,
+                             text=True, timeout=15)
+        skipped = re.findall(r"Skipping guardrail '([^']+)'", out.stdout + out.stderr)
+        state, detail = ("down", "SKIPPED: " + ", ".join(sorted(set(skipped)))) if skipped else ("ok", "all loaded")
+    except Exception as exc:
+        state, detail = "down", str(exc)[:60]
+    return {"name": "litellm:guardrails", "target": "docker logs llm-gateway", "state": state,
+            "code": "", "ms": (time.monotonic() - start) * 1000, "detail": detail}
+
+
 def _litellm_ready(body: str) -> tuple[str, str]:
     data = _json_or_none(body) or {}
     db = data.get("db", "?")
@@ -834,7 +851,8 @@ def _health_checks() -> list[dict]:
     jobs: list[callable] = [_management_checks]
     if "litellm" in enabled:
         jobs += [lambda: [_http_check("litellm", "http://localhost:4000/health/liveliness")],
-                 lambda: [_http_check("litellm:ready", "http://localhost:4000/health/readiness", _litellm_ready)]]
+                 lambda: [_http_check("litellm:ready", "http://localhost:4000/health/readiness", _litellm_ready)],
+                 lambda: [_guardrails_check()]]
     if "postgres" in enabled:
         jobs.append(lambda: [_exec_check("postgres", "llm-postgres", ["pg_isready"], "accepting connections")])
     if container_up("llm-redis"):

@@ -54,12 +54,12 @@ services:
   litellm:
     # Pinned by digest — `main-latest` is a moving tag and silently jumped
     # the DB schema ahead of the existing Postgres volume (login 500s when
-    # the proxy queries columns the DB lacks). This digest == v1.104.0,
+    # the proxy queries columns the DB lacks). This digest == v1.113.4,
     # migrated against the schema via `prisma db push`
     # below. To upgrade: bump the digest, then
     # `docker exec llm-gateway prisma db push` to migrate the DB before/after
     # rollout.
-    image: ghcr.io/berriai/litellm@sha256:625981c83410a3ea68eb0697590a57ec1d764d634514d54fa5db0591077ee839
+    image: ghcr.io/berriai/litellm@sha256:81d3e9bd0f7f2009b8da0fcf2c047f8b83b1dabbd040e62db613cb43ea597bed
     container_name: llm-gateway
     ports:
       - "4000:4000"
@@ -209,7 +209,7 @@ services:
   #   STT  → whisper.cpp on the host           http://host.docker.internal:8083/v1
   # Reachable at http://localhost:3001.
   open-webui:
-    image: ghcr.io/open-webui/open-webui:0.11.4
+    image: ghcr.io/open-webui/open-webui:0.14.0
     container_name: open-webui
     ports:
       - "3001:8080"

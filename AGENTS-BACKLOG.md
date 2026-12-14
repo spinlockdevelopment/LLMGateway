@@ -1,0 +1,11 @@
+# Backlog
+- P1 — Rotate the OpenRouter key (a screenshot leaked it) and save it on the Secrets page; ask GitHub Support to purge `refs/pull/1`; then delete `pre-purge.bundle`.
+- P1 — Update Docker Desktop 4.90 → 4.99 from its menu (restarts all containers), then `./gw health`.
+- P1 — Add `ANTHROPIC_API_KEY` and `XAI_API_KEY` on the Secrets page to activate `deep-reasoning` and `deep-research`.
+- P1 — LAN exposure: LiteLLM :4000 uses the default master key and Open WebUI :3001 runs `WEBUI_AUTH=false`, both on 0.0.0.0. Rotate the key (update Open WebUI, Hermes, clients) or publish both on 127.0.0.1.
+- P1 — Rotate the Hermes dashboard basic-auth password (printed in a session transcript 2026-12-14).
+- P2 — Point Open WebUI STT/TTS at LiteLLM `transcribe` / `speech` (compose `AUDIO_*`, base `http://litellm:4000/v1`, a virtual key); also set it in Admin → Audio, which overrides env.
+- P2 — More Laya guard questions: prompt-injection, secrets. Street addresses are an open PII gap.
+- P3 — Dead features (declined 2026-10-09; ask first): observability profile, DMR/llmfit Models tabs, `whisper-fast`, mutex groups, `benchmark/` on main, one-off setup scripts.
+- P3 — Setup doesn't install venv-mlx, Laya, the GGUF, `tailscale serve` or Hermes (see README).
+- P3 — Unused `Qwen3.6-35B-A3B-UD-Q4_K_M.gguf` (21 GB) in `/opt/storage/gguf`; delete only if asked.
