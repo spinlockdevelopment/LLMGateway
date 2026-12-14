@@ -51,7 +51,7 @@ Routing policy:
 - Local routes may carry PII; never give one a remote fallback (the PII guard
   is skipped for local routes).
 - No aliases. Local routes: `local`, `transcribe`, `speech`, `/local-decision`
-  (Laya pass-through). The local model stays Gemma-4.
+  (Laya pass-through). The local model is Gemma-4 unless the user swaps it.
 
 ## Commands
 ```bash
@@ -105,7 +105,7 @@ or remote providers. The management service (launchd) starts host servers from
 - Keep Open WebUI tag/follow-up generation off and `local` at `timeout: 600` with no timeout retries. With `--parallel 1`, background tasks queued ahead of the reply; 120 s timeouts + retries returned 408 and chats showed nothing. 2026-10-07
 - Re-declare every hook a LiteLLM guardrail subclass needs in its own class body. LiteLLM dispatches from the leaf class `__dict__`; inherited Presidio hooks were silently skipped (streams stayed masked). 2026-09-26
 - Don't ask Laya "is there PII?" on masked text. It flags `<PERSON_1>` placeholders at 0.97; targeted health/finance questions separate cleanly. 2026-09-26
-- Don't propose swapping the local model off Gemma or re-running the Gemma vs Qwen A/B. User closed it. 2026-09-26
+- Don't propose swapping the local model or re-running a local-model A/B unprompted; the user decides. Closed 2026-09-26, reopened by the user for Qwen4 2026-12-14. 2026-12-14
 - Keep dashboard rows minimal: no explanatory subtitle lines beyond "↳ fallback:". User removed them as noise. 2026-09-26
 - Push to the default branch only after the user says so in their own words. The auto-mode classifier blocks pushes authorized only by agent-written task text. 2026-06-23
 - Checkpoint each phase of a long multi-step run as its own commit on a test branch. One slow phase blocked the rest and a crash lost work. 2026-05-19
@@ -114,9 +114,10 @@ or remote providers. The management service (launchd) starts host servers from
 Rotate the OpenRouter key (a screenshot leaked it; history purged 2026-10-09)
 and save it on the Secrets page; ask GitHub Support to purge `refs/pull/1`,
 which still holds the screenshot. Then delete the session's `pre-purge.bundle`.
+- P1 — Decide: swap `local` to Qwen4-35B-A3B UD-IQ3_XXS? 2026-12-14 eval: Qwen4 8/8 vs Gemma 6/8, ~20% faster gen, 2× long-prompt speed, peak RSS 18.8 vs 18.4 GB (min 2.1 GB free). GGUF in `/opt/storage/gguf/Qwen4-*` (28.7 GB); swap = user override `--model` + sampling (temp 1.0, top-k 20) + `./gw restart management`.
+- P1 — Update Docker Desktop 4.90 → 4.99 from its menu (restarts all containers), then `./gw health`.
 - P1 — Add `ANTHROPIC_API_KEY` and `XAI_API_KEY` on the Secrets page to activate `deep-reasoning` and `deep-research`.
-- P1 — Update Docker Desktop 4.90 → 4.94 from its menu (restarts all containers), then `./gw health`.
-- P1 — Log in to Hermes at :9443; if fine, `docker rm hermes-dashboard-old`, push `~/src/hermes-agent` branch `test-setup`, then `docker image prune -a && docker builder prune` (~60 GB).
+- P1 — Log in to Hermes (v1.0.3) at :9443; if fine, `docker rm hermes-dashboard-old hermes-dashboard-pre-update`, push `~/src/hermes-agent` branch `test-setup`, then `docker image prune -a && docker builder prune` (~60 GB).
 - P1 — LAN exposure: LiteLLM :4000 uses the default master key `sk-gateway-master-change-me`, and Open WebUI :3001 runs `WEBUI_AUTH=false`, both on 0.0.0.0. Rotate the key (update Open WebUI, Hermes, clients) or publish both on 127.0.0.1 (tailnet `serve` still works).
 - P2 — Point Open WebUI STT/TTS at LiteLLM `transcribe` / `speech` (compose `AUDIO_*`: base `http://litellm:4000/v1`, a virtual key); also set it in Admin → Audio, which overrides env.
 - P2 — More Laya guard questions: prompt-injection, secrets. Street addresses are an open PII gap.
